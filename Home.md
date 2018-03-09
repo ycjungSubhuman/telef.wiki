@@ -52,8 +52,8 @@ int main(int ac, char* av[])
     // You can implement Channel::onData to implement your logic for processing resultant data.
     //    (i.e. writing a file...)
     // Right now it just prints size of data
-    std::shared_ptr<ImageChannel<ImageT>> imageChannel{ new ImageChannel<ImageT>(std::move(imagePipe)) };
-    std::shared_ptr<CloudChannel<CloudConstT>> cloudChannel{ new CloudChannel<CloudConstT>(std::move(cloudCombinedPipe)) };
+    std::shared_ptr<DummyImageChannel<ImageT>> imageChannel{ new DummyImageChannel<ImageT>(std::move(imagePipe)) };
+    std::shared_ptr<DummyCloudChannel<CloudConstT>> cloudChannel{ new DummyCloudChannel<CloudConstT>(std::move(cloudCombinedPipe)) };
 
     // Create Device with the channels created
     // ImagePointCloudDevice<A, B> means it has A as Cloud pipe out and B as Image pipe out
