@@ -113,6 +113,7 @@ namespace telef::cloud {
                 : CloudChannel<OutDataT>(std::move(pipe)) {}
 
     protected:
+        // implement onOutData to do something with the output data
         void onOutData(boost::shared_ptr<OutDataT> data) override {
             std::cout << "CloudChannel OnData: " << data->size() << std::endl;
         }
