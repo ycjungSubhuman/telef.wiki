@@ -49,7 +49,7 @@ int main(int ac, char* av[])
     // ImageChannel<ImageT> means it puts ImageT at the end of the pipe 
     //     (it takes ImageT as start of the pipe, declared internally)
     // The reason we are using specific ImageT and CloudConstT is OpenNI2Grabber takes ImageT and CloudConstT callbacks
-    // You can implement Channel::onData to implement your logic for processing resultant data.
+    // You can implement Channel::onOutData to implement your logic for processing resultant data.
     //    (i.e. writing a file...)
     // Right now it just prints size of data
     std::shared_ptr<DummyImageChannel<ImageT>> imageChannel{ new DummyImageChannel<ImageT>(std::move(imagePipe)) };
