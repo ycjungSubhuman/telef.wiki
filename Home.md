@@ -51,7 +51,7 @@ int main(int ac, char* av[])
     // The reason we are using specific ImageT and CloudConstT is OpenNI2Grabber takes ImageT and CloudConstT callbacks
     // You can implement Channel::onOutData to implement your logic for processing resultant data.
     //    (i.e. writing a file...)
-    // Right now it just prints size of data
+    // DummyImageChannel and DummyCloudChannel just prints the size of data
     std::shared_ptr<DummyImageChannel<ImageT>> imageChannel{ new DummyImageChannel<ImageT>(std::move(imagePipe)) };
     std::shared_ptr<DummyCloudChannel<CloudConstT>> cloudChannel{ new DummyCloudChannel<CloudConstT>(std::move(cloudCombinedPipe)) };
 
