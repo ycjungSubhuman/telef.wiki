@@ -34,13 +34,15 @@ int main(int ac, char* av[])
     // Grabber is an pcl object that gets data stream from an extrenal device and provide it in a callback.
     // In this example, we assume that your device is an OpenNI2 device, like Kinect v1 with libfreenect.
     // '#1' means the first available device. Other args are just default mode.
-    std::unique_ptr<Grabber> grabber {new io::OpenNI2Grabber("#1", depth_mode, image_mode)};
+
+    // TelefOpenNI2Grabber supports synchronized callback between pointcloud and rgb image. 
+    std::unique_ptr<Grabber> grabber {new TelefOpenNI2Grabber("#1", depth_mode, image_mode)};
 
     // You can modify the data you get from Device using Pipes.
     // Create Pipes and Combine them to build your own pipeline for data.
-    std::shared_ptr<IdentityPipe<ImageT>> imagePipe{new IdentityPipe<ImageT>};
-    std::shared_ptr<IdentityPipe<CloudConstT>> cloudPipe{new IdentityPipe<CloudConstT>()};
-    std::shared_ptr<RemoveNaNPoints> cloudPipe2{new RemoveNaNPoints()};
+    auto imagePipe = std::make_shared<IdentityPipe<ImageT>>();
+    auto cloudPipe = std::make_shared<IdentityPipe<CloudConstT>>();
+    auto cloudPipe2 = std::make_shared<RemoveNaNPoints>();
     // Create a Pipe with CloudConstT -(Identity)-> CloudConstT -(RemoveNaN)-> CloudConstT
     // You can declare a pipe that converts type if you want. ie ) CloudConstT -> Mesh etc...
     auto cloudCombinedPipe = cloudPipe->then<CloudConstT>(std::move(cloudPipe2));
@@ -52,8 +54,8 @@ int main(int ac, char* av[])
     // You can implement Channel::onOutData to implement your logic for processing resultant data.
     //    (i.e. writing a file...)
     // DummyImageChannel and DummyCloudChannel just prints the size of data
-    std::shared_ptr<DummyImageChannel<ImageT>> imageChannel{ new DummyImageChannel<ImageT>(std::move(imagePipe)) };
-    std::shared_ptr<DummyCloudChannel<CloudConstT>> cloudChannel{ new DummyCloudChannel<CloudConstT>(std::move(cloudCombinedPipe)) };
+    auto imageChannel = std::make_shared<DummyImageChannel<ImageT>>(std::move(imagePipe));
+    auto cloudChannel = std::make_shared<DummyCloudChannel<CloudConstT>>(std::move(cloudCombinedPipe));
 
     // Create Device with the channels created
     // ImagePointCloudDevice<A, B> means it has A as Cloud pipe out and B as Image pipe out
