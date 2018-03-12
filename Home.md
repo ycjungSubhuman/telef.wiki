@@ -154,3 +154,35 @@ namespace telef::cloud {
     };
 
 ```
+# Defining your Merger and FrontEnd
+
+## Merger
+```c++
+/** If all you want is just merging CloudOutT and ImageOutT, derive from SimpleBinaryMerger.
+ *  If you want to further process the merged data through Pipe, derive from BinaryMerger
+ *  This example shows the former case, which merges PointCloud and Image into PointCloud
+ */
+    class DummyImageCloudMerger : public SimpleBinaryMerger<CloudConstT, ImageT, CloudConstT> {
+    private:
+        using PipeT = Pipe<CloudConstT, CloudConstT>;
+        using BaseT = SimpleBinaryMerger<ImageT, CloudConstT, CloudConstT>;
+        using OutPtrT = const boost::shared_ptr<CloudConstT>;
+    public:
+        OutPtrT merge(const CloudConstPtrT cloud, const ImagePtrT image) override {
+            return cloud;
+        }
+    };
+```
+
+## FrontEnd
+```c++
+/** Inherit fron FrontEnd */
+    class DummyCloudFrontEnd : public FrontEnd<CloudConstT> {
+    private:
+        using InputPtrT = const CloudConstPtrT;
+    public:
+        void process(InputPtrT input) override {
+            std::cout << "DummyCloudFrontEnd : " << input->size() << std::endl;
+        }
+    };
+```
