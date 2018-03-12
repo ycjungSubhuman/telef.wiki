@@ -1,5 +1,9 @@
 # How to Get and Handle Data from OpenNI2 Device
 
+## Overview
+![Pipeline overview diagram](https://github.com/ycjungSubhuman/telef/blob/master/docs/telef_overview.png)
+
+
 The basic flow goes like the code below
 
 ```c++
@@ -43,9 +47,11 @@ int main(int ac, char* av[])
     auto imagePipe = std::make_shared<IdentityPipe<ImageT>>();
     auto cloudPipe = std::make_shared<IdentityPipe<CloudConstT>>();
     auto cloudPipe2 = std::make_shared<RemoveNaNPoints>();
-    // Create a Pipe with CloudConstT -(Identity)-> CloudConstT -(RemoveNaN)-> CloudConstT
-    // You can declare a pipe that converts type if you want. ie ) CloudConstT -> Mesh etc...
-    auto cloudCombinedPipe = cloudPipe->then<CloudConstT>(std::move(cloudPipe2));
+    auto cloudPipe3 = std::make_shared<IdentityPipe<CloudConstT>>();
+    // Create a Combined Pipe
+    auto cloudCombinedPipe = cloudPipe
+            ->then<CloudConstT>(cloudPipe2)
+            ->then<CloudConstT>(cloudPipe3);
 
     // Create channels with pipes created
     // ImageChannel<ImageT> means it puts ImageT at the end of the pipe 
@@ -57,11 +63,23 @@ int main(int ac, char* av[])
     auto imageChannel = std::make_shared<DummyImageChannel<ImageT>>(std::move(imagePipe));
     auto cloudChannel = std::make_shared<DummyCloudChannel<CloudConstT>>(std::move(cloudCombinedPipe));
 
+    // Add Merger and FrontEnd to merge to merge data of two channels into one
+    // Frontend will do things with side effect with final output from merger
+    // DummyImageCloudMerger just outputs PointCloud and discard Image.
+    // DummyCloudFrontEnd just prints the size of the pointcloud.
+    auto merger = std::make_shared<DummyImageCloudMerger>();
+    auto frontend = std::make_shared<DummyCloudFrontEnd>();
+
     // Create Device with the channels created
-    // ImagePointCloudDevice<A, B> means it has A as Cloud pipe out and B as Image pipe out
-    ImagePointCloudDevice<CloudConstT, ImageT> device {std::move(grabber)};
+    // ImagePointCloudDevice<CloudOutT, ImageOutT, MergeOutT, MergePipeOutT> means
+    // it has CloutOutT as Cloud pipe out and ImageOutT as Image pipe out.
+    // Merger for this device will mrege CloudOutT and ImageOutT into MergeOutT.
+    // Further process through pipes in Merger will result in final output MergePipeOutT.
+    ImagePointCloudDevice<CloudConstT, ImageT, CloudConstT, CloudConstT> device {std::move(grabber)};
     device.addCloudChannel(cloudChannel);
     device.addImageChannel(imageChannel);
+    device.addImageCloudMerger(merger);
+    device.addFrontEnd(frontend);
 
     // Run Device loop.
     device.run();
