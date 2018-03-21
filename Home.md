@@ -45,13 +45,13 @@ int main(int ac, char* av[])
     // You can modify the data you get from Device using Pipes.
     // Create Pipes and Combine them to build your own pipeline for data.
     auto imagePipe = std::make_shared<IdentityPipe<ImageT>>();
-    auto cloudPipe = std::make_shared<IdentityPipe<CloudConstT>>();
+    auto cloudPipe = std::make_shared<IdentityPipe<MappedCloudConstT>>();
     auto cloudPipe2 = std::make_shared<RemoveNaNPoints>();
-    auto cloudPipe3 = std::make_shared<IdentityPipe<CloudConstT>>();
+    auto cloudPipe3 = std::make_shared<IdentityPipe<MappedCloudConstT>>();
     // Create a Combined Pipe
     auto cloudCombinedPipe = cloudPipe
-            ->then<CloudConstT>(cloudPipe2)
-            ->then<CloudConstT>(cloudPipe3);
+            ->then<MappedCloudConstT>(cloudPipe2)
+            ->then<MappedCloudConstT>(cloudPipe3);
 
     // Create channels with pipes created
     // ImageChannel<ImageT> means it puts ImageT at the end of the pipe 
@@ -61,13 +61,13 @@ int main(int ac, char* av[])
     //    (i.e. writing a file...)
     // DummyImageChannel and DummyCloudChannel just prints the size of data
     auto imageChannel = std::make_shared<DummyImageChannel<ImageT>>(std::move(imagePipe));
-    auto cloudChannel = std::make_shared<DummyCloudChannel<CloudConstT>>(std::move(cloudCombinedPipe));
+    auto cloudChannel = std::make_shared<DummyCloudChannel<MappedCloudConstT>>(std::move(cloudCombinedPipe));
 
     // Add Merger and FrontEnd to merge to merge data of two channels into one
     // Frontend will do things with side effect with final output from merger
     // DummyImageCloudMerger just outputs PointCloud and discard Image.
     // DummyCloudFrontEnd just prints the size of the pointcloud.
-    auto merger = std::make_shared<DummyImageCloudMerger>();
+    auto merger = std::make_shared<DummyMappedImageCloudMerger>();
     auto frontend = std::make_shared<DummyCloudFrontEnd>();
 
     // Create Device with the channels created
@@ -75,7 +75,7 @@ int main(int ac, char* av[])
     // it has CloutOutT as Cloud pipe out and ImageOutT as Image pipe out.
     // Merger for this device will mrege CloudOutT and ImageOutT into MergeOutT.
     // Further process through pipes in Merger will result in final output MergePipeOutT.
-    ImagePointCloudDevice<CloudConstT, ImageT, CloudConstT, CloudConstT> device {std::move(grabber)};
+    ImagePointCloudDevice<MappedCloudConstT, ImageT, CloudConstT, CloudConstT> device {std::move(grabber)};
     device.addCloudChannel(cloudChannel);
     device.addImageChannel(imageChannel);
     device.addImageCloudMerger(merger);
@@ -162,16 +162,18 @@ namespace telef::cloud {
  *  If you want to further process the merged data through Pipe, derive from BinaryMerger
  *  This example shows the former case, which merges PointCloud and Image into PointCloud
  */
-    class DummyImageCloudMerger : public SimpleBinaryMerger<CloudConstT, ImageT, CloudConstT> {
+    /**
+     * Just discard image and select PointCloud. Used for debugging
+     */
+    class DummyMappedImageCloudMerger : public SimpleMappedImageCloudMerger<CloudConstT> {
     private:
-        using PipeT = Pipe<CloudConstT, CloudConstT>;
-        using BaseT = SimpleBinaryMerger<ImageT, CloudConstT, CloudConstT>;
         using OutPtrT = const boost::shared_ptr<CloudConstT>;
+        using MappedConstBoostPtrT = boost::shared_ptr<MappedCloudConstT>;
     public:
-        OutPtrT merge(const CloudConstPtrT cloud, const ImagePtrT image) override {
-            return cloud;
+        OutPtrT merge(const ImagePtrT image, const MappedConstBoostPtrT cloud) override {
+            return cloud->first;
         }
-    };
+};
 ```
 
 ## FrontEnd
